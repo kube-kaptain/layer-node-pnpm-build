@@ -1,0 +1,21 @@
+apiVersion: kaptain.org/1.39
+metadata:
+  description: "Builds a JavaScript project with pnpm ahead of its Docker build, natively, in a pinned image, and puts what it made in each platform's Docker build"
+
+spec:
+  main:
+    docker:
+      platform: linux/amd64,linux/arm64
+      dockerfile:
+        subPathLinuxAmd64: src/docker
+        subPathLinuxArm64: src/docker
+    hooks:
+      preDockerPrepare: kaptain-out/node-pnpm-build.bash
+
+layer-payload:
+  - source: /node-pnpm-build.bash
+    destination: kaptain-out
+  - source: /node-pnpm-build-in-builder.bash
+    destination: kaptain-out
+  - source: /node-pnpm-update-lock.bash
+    destination: kaptain-out
