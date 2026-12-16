@@ -1,0 +1,6 @@
+apiVersion: kaptain.org/1.39
+kind: layer-and-layerset-build
+
+spec:
+  layers:
+    - layerset-and-layer-build:[1.7]
