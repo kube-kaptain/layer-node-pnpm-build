@@ -103,3 +103,7 @@ dependencies are to be brought up to date. A build puts the script there, so
 one build has to have run first. It resolves afresh, in the builder, to the
 newest releases that are old enough, and writes
 `src/package/pnpm-lock.yaml`. It installs nothing.
+
+It works from `package.json`, `pnpm-workspace.yaml` if there is one, and the
+patch files that names under `patchedDependencies`. Nothing else of the
+package is given to it.

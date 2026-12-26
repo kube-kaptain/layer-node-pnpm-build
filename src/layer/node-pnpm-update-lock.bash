@@ -25,6 +25,11 @@
 # does can reach the source. The lockfile there is now is not given to it:
 # every run resolves afresh, to the newest of what is old enough.
 #
+# pnpm-workspace.yaml goes with it where there is one, and so does each
+# patch file it names under patchedDependencies: pnpm writes a patch's hash
+# into the lockfile, so it has to be able to read it. A patch is read and
+# not run.
+#
 # Config, all optional, under user-data.node-pnpm-build in
 # kaptainpm/final/KaptainPM.yaml: sourceSubPath and builderImage, as for the
 # build.
@@ -77,6 +82,26 @@ mkdir -p "${work_dir}"
 cp "${source_sub_path}/package.json" "${work_dir}/package.json"
 if [[ -f "${source_sub_path}/pnpm-workspace.yaml" ]]; then
   cp "${source_sub_path}/pnpm-workspace.yaml" "${work_dir}/pnpm-workspace.yaml"
+
+  # Each patch file it names, to the same place under the work folder. Only
+  # a file inside the package is taken.
+  patches="$(yq '(.patchedDependencies // {}) | .[]' "${source_sub_path}/pnpm-workspace.yaml")"
+  while IFS= read -r patch; do
+    [[ -z "${patch}" ]] && continue
+    case "${patch}" in
+      /*|..|../*|*/..|*/../*)
+        echo "pnpm-workspace.yaml names a patch outside the package, which is not taken: ${patch}" >&2
+        exit 1
+        ;;
+    esac
+    if [[ ! -f "${source_sub_path}/${patch}" ]]; then
+      echo "pnpm-workspace.yaml names a patch that is not there: ${source_sub_path}/${patch}" >&2
+      exit 1
+    fi
+    mkdir -p "${work_dir}/$(dirname "${patch}")"
+    cp "${source_sub_path}/${patch}" "${work_dir}/${patch}"
+    echo "Patch: ${patch}"
+  done <<< "${patches}"
 fi
 
 # CI is unset for this one run: with it set, pnpm takes a lockfile as it
